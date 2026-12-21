@@ -1,0 +1,30 @@
+# Налаштування для Render.com: New > Blueprint > обрати цей репозиторій
+services:
+  - type: web
+    name: party-tickets
+    runtime: node
+    plan: 0.5c-512mb
+    region: frankfurt
+    buildCommand: 'true'
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SCANNER_PASSWORD
+        sync: false
+      # оплата: заповніть monobank або WayForPay
+      - key: MONO_TOKEN
+        sync: false
+      - key: WFP_MERCHANT_ACCOUNT
+        sync: false
+      - key: WFP_SECRET_KEY
+        sync: false
+    disk:
+      name: party-data
+      mountPath: /var/data
+      sizeGB: 1

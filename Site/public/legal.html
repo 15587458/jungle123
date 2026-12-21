@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Документи</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header scrolled"><a class="logo" href="/"><span id="logo-text"></span></a><a class="menu-btn" href="/" style="text-decoration:none" data-t="legal.back">← на сайт</a></header>
+  <main class="legal-page">
+    <div class="scene" id="scene"></div>
+    <article class="legal-doc" id="doc"><span data-t="pay.loading">Завантаження…</span></article>
+    <nav class="legal-nav" id="nav"></nav>
+  </main>
+
+  <script src="/texts.js"></script>
+  <script src="/themes.js"></script>
+  <script src="/theme-apply.js"></script>
+  <script src="/legal.js"></script>
+  <script>
+  (function () {
+    const L = window.LEGAL;
+    const kind = location.pathname.replace(/\/$/, '') === '/privacy' ? 'privacy' : 'offer';
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    fetch('/api/site').then((r) => r.json()).then((site) => {
+      const t = window.TEXTS.make(site.settings.texts);
+      window.TEXTS.apply(t, document);
+      window.applyTheme(site.theme, { sceneTarget: '#scene' });
+      $('#logo-text').textContent = site.settings.siteName;
+      const title = t(kind === 'offer' ? 'footer.offer' : 'footer.privacy');
+      document.title = `${title} — ${site.settings.siteName}`;
+      const ctx = { siteName: site.settings.siteName, url: location.origin, provider: site.payProvider };
+      $('#doc').innerHTML = L.html(L.text(kind, site.settings.legal, ctx)) +
+        `<div class="legal-actions"><button class="btn line-dark" type="button" id="print">${esc(t('legal.print'))}</button></div>`;
+      $('#print').onclick = () => print();
+      const other = kind === 'offer' ? 'privacy' : 'offer';
+      $('#nav').innerHTML = `<a href="${L.DOCS[other].path}">${esc(t(other === 'offer' ? 'footer.offer' : 'footer.privacy'))} →</a>`;
+      if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+    }).catch(() => { $('#doc').textContent = 'Не вдалося завантажити документ. Оновіть сторінку.'; });
+  })();
+  </script>
+</body>
+</html>

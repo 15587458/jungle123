@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--SEO-->
+  <title>Квитки на вечірки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header" id="header">
+    <a class="logo" href="/"><img id="logo-img" class="hidden" alt=""><span id="logo-text"></span></a>
+    <button class="menu-btn" id="menu-open" aria-label="Відкрити меню"><span data-t="menu.open">menu</span> <i></i></button>
+  </header>
+
+  <div class="menu" id="menu" aria-hidden="true">
+    <button class="menu-close" id="menu-close" data-t="menu.close">закрити ✕</button>
+    <nav id="menu-nav"></nav>
+    <div class="menu-foot" id="menu-foot"></div>
+  </div>
+
+  <main id="app"></main>
+
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-bg" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <button class="sheet-close" data-close data-t="menu.close">закрити ✕</button>
+      <h3 id="sheet-title" data-t="order.title">Оформлення</h3>
+      <div id="sheet-sub" style="opacity:.7"></div>
+      <div class="sum-line"><span id="sheet-qty"></span><span id="sheet-sum"></span></div>
+      <form id="buy-form" novalidate>
+        <div class="field"><label for="f-name" data-t="order.name">Ім'я та прізвище</label><input id="f-name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></div>
+        <div class="field"><label for="f-email" data-t="order.email">Email</label><input id="f-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" enterkeyhint="next" required></div>
+        <div class="field"><label for="f-phone" data-t="order.phone">Телефон (необов'язково)</label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done"></div>
+        <label class="agree"><input type="checkbox" id="f-agree" required> <span id="agree-text"></span></label>
+        <div class="err" id="buy-err"></div>
+        <button class="btn solid" type="submit" id="buy-submit"><span data-t="order.submit">Перейти до оплати</span> <span class="arrow">→</span></button>
+        <div class="fine" data-t="order.note">Після оплати ви отримаєте код квитка — покажіть його на вході.</div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/texts.js"></script>
+  <script src="/themes.js"></script>
+  <script src="/leaves.js"></script>
+  <script src="/theme-apply.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

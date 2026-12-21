@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Оплата квитка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header scrolled"><a class="logo" href="/"><span id="logo-text"></span></a><a class="menu-btn" href="/" style="text-decoration:none" data-t="pay.back">← на сайт</a></header>
+  <main class="pay-page">
+    <div class="scene" id="scene"></div>
+    <div class="leaves" data-leaves="pay"></div>
+    <div class="pay-card" id="card"><span data-t="pay.loading">Завантаження…</span></div>
+  </main>
+
+  <script src="/texts.js"></script>
+  <script src="/themes.js"></script>
+  <script src="/leaves.js"></script>
+  <script src="/theme-apply.js"></script>
+  <script src="/qr.js"></script>
+  <script>
+  (function () {
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const id = location.pathname.split('/').pop();
+    let site, t = window.TEXTS.make();
+    const tx = (k, v) => esc(t(k, v));
+    const moneyText = (n) => `${Number(n || 0).toLocaleString('uk-UA')}${site.settings.currency}`;
+    const money = (n) => esc(moneyText(n));
+    const day = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+
+    function render(o) {
+      window.applyTheme((o.event && o.event.theme) || site.theme, { sceneTarget: '#scene' });
+      const ev = o.event;
+      const rows = `
+        <div class="pay-row"><span>${tx('pay.event')}</span><b>${esc(ev ? ev.title : '—')}</b></div>
+        ${ev ? `<div class="pay-row"><span>${tx('pay.when')}</span><span>${esc(day(ev.date))}</span></div><div class="pay-row"><span>${tx('pay.where')}</span><span>${esc(ev.venue)}</span></div>` : ''}
+        <div class="pay-row"><span>${tx('pay.buyer')}</span><span>${esc(o.name)}</span></div>
+        <div class="pay-row"><span>${tx('pay.qty')}</span><span>${o.qty}</span></div>
+        <div class="pay-row"><span>${tx('pay.sum')}</span><b>${money(o.amount)}</b></div>`;
+      const card = $('#card');
+
+      clearTimeout(poll);
+      if (o.status === 'pending' && o.provider !== 'demo') {
+        const bank = { monobank: 'monobank', wayforpay: 'WayForPay' }[o.provider] || o.provider;
+        card.innerHTML = `<div class="eyebrow">${tx('pay.step')}</div><h1>${tx('pay.title')}</h1>${rows}
+          <div class="demo-note">${tx('pay.bank', { bank })}</div>
+          ${o.paying ? `<p class="waiting" role="status">${tx('pay.waiting')}</p>` : ''}
+          <div class="err" id="err"></div>
+          <div class="actions"><button class="btn solid" id="pay">${esc(t('pay.button', { sum: moneyText(o.amount) }))} <span class="arrow">→</span></button>
+          <button class="btn line-dark" id="cancel">${tx('pay.cancel')}</button></div>`;
+        $('#pay').onclick = toBank;
+        $('#cancel').onclick = () => act('/api/pay/demo/' + id + '/cancel');
+        // покупець повернувся з банку або оплачує в іншій вкладці: питаємо, чи прийшли гроші
+        if (o.paying) poll = setTimeout(refresh, back ? 2000 : 5000);
+      } else if (o.status === 'pending') {
+        card.innerHTML = `<div class="eyebrow">${tx('pay.step')}</div><h1>${tx('pay.title')}</h1>${rows}
+          <div class="demo-note">${tx('pay.demo')}</div>
+          <div class="err" id="err"></div>
+          <div class="actions"><button class="btn solid" id="pay">${esc(t('pay.button', { sum: moneyText(o.amount) }))} <span class="arrow">→</span></button>
+          <button class="btn line-dark" id="cancel">${tx('pay.cancel')}</button></div>`;
+        $('#pay').onclick = () => act('/api/pay/demo/' + id);
+        $('#cancel').onclick = () => act('/api/pay/demo/' + id + '/cancel');
+      } else if (o.status === 'paid') {
+        card.innerHTML = `<span class="paid-mark">${tx('ticket.paid')}</span><h1 style="margin-top:22px">${tx('ticket.title')}</h1>${rows}
+          <div class="qr-box">${o.ticket ? window.QR.svg(o.ticket) : ''}</div>
+          <div class="eyebrow" style="margin-top:6px;text-align:center">${tx('ticket.hint')}</div>
+          <div class="code">${esc(o.code)}</div>
+          ${o.checkedInAt ? `<div class="demo-note">${tx('ticket.checked', { time: new Date(o.checkedInAt).toLocaleString('uk-UA') })}</div>` : ''}
+          <p style="opacity:.7;font-size:15px">${tx('ticket.save')}</p>
+          <div class="actions"><button class="btn solid" onclick="print()">${tx('ticket.print')}</button><a class="btn line-dark" href="/">${tx('pay.home')}</a></div>`;
+      } else {
+        const text = { cancelled: t('pay.cancelled'), expired: t('pay.expired') }[o.status] || o.failReason || t('pay.failed');
+        card.innerHTML = `<div class="eyebrow">${tx('pay.failedLabel')}</div><h1>${tx('pay.failedTitle')}</h1>${rows}<p style="margin-top:22px">${esc(text)}</p>
+          <div class="actions">${ev ? `<a class="btn solid" href="/event/${esc(ev.id)}#tickets">${tx('pay.retry')}</a>` : ''}<a class="btn line-dark" href="/">${tx('pay.home')}</a></div>`;
+      }
+    }
+
+    let poll, tries = 0;
+    const back = new URLSearchParams(location.search).has('back');
+    if (back) history.replaceState(null, '', location.pathname);
+    async function refresh() {
+      if (document.hidden) { poll = setTimeout(refresh, 3000); return; }
+      try {
+        const r = await fetch('/api/orders/' + id + '?sync=1');
+        if (r.ok) { const d = await r.json(); tries++; if (d.status !== 'pending' || tries < 400) render(d); }
+      } catch { poll = setTimeout(refresh, 5000); }
+    }
+
+    // Сторінка банку: monobank дає посилання, WayForPay — форму, яку треба відправити
+    async function toBank() {
+      const btns = document.querySelectorAll('.actions button');
+      btns.forEach((b) => (b.disabled = true));
+      try {
+        const r = await fetch('/api/pay/start/' + id, { method: 'POST' });
+        const d = await r.json();
+        if (!r.ok) { if (d.order) return render(d.order); throw new Error(d.error); }
+        if (d.url) { location.href = d.url; return; }
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = d.form.action;
+        form.acceptCharset = 'utf-8';
+        for (const [k, v] of Object.entries(d.form.fields)) {
+          const i = document.createElement('input');
+          i.type = 'hidden'; i.name = k; i.value = v;
+          form.appendChild(i);
+        }
+        document.body.appendChild(form);
+        form.submit();
+      } catch (e) {
+        $('#err').textContent = e.message || t('pay.bankError');
+        btns.forEach((b) => (b.disabled = false));
+      }
+    }
+
+    async function act(url) {
+      document.querySelectorAll('.actions button').forEach((b) => (b.disabled = true));
+      const r = await fetch(url, { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) { $('#err').textContent = d.error || t('err.other'); document.querySelectorAll('.actions button').forEach((b) => (b.disabled = false)); return; }
+      render(d);
+      scrollTo(0, 0);
+    }
+
+    Promise.all([fetch('/api/site').then((r) => r.json()), fetch('/api/orders/' + id).then((r) => r.json().then((d) => ({ ok: r.ok, d })))])
+      .then(([s, o]) => {
+        site = s;
+        t = window.TEXTS.make(s.settings.texts);
+        window.TEXTS.apply(t, document);
+        document.title = t('title.pay');
+        $('#logo-text').textContent = s.settings.siteName;
+        if (!o.ok) { window.applyTheme(s.theme, { sceneTarget: '#scene' }); $('#card').innerHTML = `<h1>${tx('pay.notfound')}</h1><div class="actions"><a class="btn solid" href="/">${tx('pay.home')}</a></div>`; return; }
+        // покупець повернувся з банку: одразу питаємо банк
+        if (back && o.d.status === 'pending' && o.d.provider !== 'demo') {
+          fetch('/api/orders/' + id + '?sync=1').then((r) => r.json()).then(render, () => render(o.d));
+        } else render(o.d);
+      });
+  })();
+  </script>
+</body>
+</html>

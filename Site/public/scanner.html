@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f1d18">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Сканер квитків</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..700&family=Manrope:wght@400..700&display=swap">
+  <style>
+    :root { --bg: #0f1d18; --panel: #162922; --raise: #1d332b; --ink: #eef8f2; --muted: #93b3a5; --line: #ffffff1f; --accent: #9fe6c5; --accentInk: #0f1f19;
+      --ok: #1fbf6b; --warn: #f5a524; --bad: #e5484d; }
+    *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--bg); color: var(--ink); font-family: Manrope, Arial, sans-serif; font-size: 16px; -webkit-tap-highlight-color: transparent; }
+    h1, h2, b.big { font-family: Unbounded, Arial, sans-serif; font-weight: 600; }
+    .hidden { display: none !important; }
+    button, input, select { font: inherit; color: inherit; }
+    .label { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; font-weight: 700; background: var(--accent); color: var(--accentInk); border: 1px solid var(--accent); cursor: pointer; }
+    .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+    .btn.sm { padding: 8px 12px; font-size: 13px; }
+    input, select { width: 100%; padding: 14px; background: var(--bg); border: 1px solid var(--line); outline: none; font-size: 17px; }
+    input:focus, select:focus { border-color: var(--accent); }
+    .err { color: var(--bad); min-height: 1.3em; }
+
+    .login { max-width: 400px; margin: 0 auto; padding: 16vh 24px; display: flex; flex-direction: column; gap: 14px; }
+    .login h1 { font-size: 26px; margin: 0 0 6px; }
+
+    .app { max-width: 720px; margin: 0 auto; padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .counter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; }
+    .stat b { display: block; font-family: Unbounded, Arial, sans-serif; font-size: 28px; font-weight: 600; margin-top: 2px; }
+    .bar { height: 4px; background: var(--raise); margin-top: 10px; }
+    .bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+
+    .cam { position: relative; background: #000; aspect-ratio: 1 / 1; max-height: 62vh; width: 100%; overflow: hidden; border: 1px solid var(--line); }
+    .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam .frame { position: absolute; inset: 16%; border: 2px solid var(--accent); box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); pointer-events: none; }
+    .cam .frame::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); top: 0; animation: scan 2s ease-in-out infinite alternate; box-shadow: 0 0 12px var(--accent); }
+    @keyframes scan { to { top: calc(100% - 2px); } }
+    .cam-off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--muted); }
+    .cam-tools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; }
+
+    .manual { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .manual input { font-family: Unbounded, Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    .manual input::placeholder { font-family: Manrope, Arial, sans-serif; letter-spacing: 0; text-transform: none; font-size: 16px; }
+    .manual input { min-width: 0; } .btn, select, input { min-height: 48px; } .btn.sm { min-height: 44px; }
+    button { touch-action: manipulation; }
+    @media (max-width: 600px) {
+      .app { padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); gap: 10px; }
+      .stat { padding: 8px 12px; } .stat b { font-size: 24px; } .stat .label { letter-spacing: .12em; }
+      .cam { max-height: 54svh; } .login { padding-top: 12svh; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .app { max-width: none; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+      .cam { grid-column: 1; grid-row: 1 / span 5; max-height: 88svh; } .app > :not(.cam) { grid-column: 2; }
+      .result .icon { font-size: 56px; }
+    }
+    .hint { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    .log { border-top: 1px solid var(--line); }
+    .log-item { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .log-item i { width: 10px; height: 10px; }
+    .log-item small { color: var(--muted); display: block; }
+
+    .result { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 30px; text-align: center; color: #fff; cursor: pointer; animation: pop .18s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: scale(1.04); } }
+    .result.ok { background: var(--ok); } .result.warn { background: var(--warn); color: #1d1300; } .result.bad { background: var(--bad); }
+    .result .icon { font-size: 92px; line-height: 1; font-family: Unbounded, Arial, sans-serif; }
+    .result h2 { font-size: clamp(28px, 8vw, 54px); margin: 6px 0; text-transform: uppercase; line-height: 1.05; }
+    .result .who { font-size: 22px; font-weight: 700; }
+    .result .persons { font-family: Unbounded, Arial, sans-serif; font-size: clamp(22px, 6vw, 36px); font-weight: 600; padding: 8px 18px; border: 2px solid currentColor; margin: 8px 0; }
+    .result .meta { opacity: .85; }
+    .result .tap { position: absolute; bottom: 26px; font-size: 13px; opacity: .75; letter-spacing: .15em; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <section class="login hidden" id="login">
+    <div class="label" data-t="scan.loginLabel">для охорони на вході</div>
+    <h1 data-t="scan.loginTitle">Сканер квитків</h1>
+    <form id="login-form" style="display:flex;flex-direction:column;gap:14px">
+      <input type="password" id="password" placeholder="Пароль сканера" data-tp="scan.password" autocomplete="current-password">
+      <div class="err" id="login-err"></div>
+      <button class="btn" type="submit" data-t="scan.login">Увійти</button>
+    </form>
+  </section>
+
+  <section class="app hidden" id="app">
+    <div class="top">
+      <div><div class="label" style="margin-bottom:6px" data-t="scan.event">вечірка</div><select id="event"></select></div>
+      <button class="btn ghost sm" id="logout" data-t="scan.logout">Вийти</button>
+    </div>
+    <div class="counter">
+      <div class="stat"><span class="label" data-t="scan.in">зайшло</span><b id="in">0</b></div>
+      <div class="stat"><span class="label" data-t="scan.sold">продано квитків</span><b id="sold">0</b><div class="bar"><i id="bar" style="width:0"></i></div></div>
+    </div>
+
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted class="hidden"></video>
+      <div class="frame hidden" id="frame"></div>
+      <div class="cam-off" id="cam-off">
+        <div id="cam-msg" data-t="scan.camHint">Наведіть камеру на QR-код квитка</div>
+        <button class="btn" id="cam-start" data-t="scan.camOn">Увімкнути камеру</button>
+      </div>
+      <div class="cam-tools hidden" id="cam-tools"><button class="btn ghost sm" id="cam-stop" data-t="scan.camOff">Вимкнути</button></div>
+    </div>
+
+    <form class="manual" id="manual">
+      <input id="code" placeholder="Код квитка або скан" data-tp="scan.code" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+      <button class="btn" type="submit" data-t="scan.check">Перевірити</button>
+    </form>
+    <div class="hint" data-t="scan.hint">Працює і з USB/Bluetooth-сканером штрихкодів: просто скануйте — код потрапить у це поле автоматично. Можна також ввести 8-значний код, який гість назве.</div>
+
+    <div>
+      <div class="label" style="margin:10px 0 4px" data-t="scan.log">останні перевірки</div>
+      <div class="log" id="log"><div class="hint" style="padding:12px 0" data-t="scan.empty">Поки порожньо</div></div>
+    </div>
+  </section>
+
+  <div class="result hidden" id="result"></div>
+
+  <script src="/texts.js"></script>
+  <script src="/confirm.js"></script>
+  <script src="/scanner.js"></script>
+</body>
+</html>
